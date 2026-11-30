@@ -11,7 +11,7 @@ var AutoApply = false
 
 // this program
 // - reads config.yaml in this directory (not checked in)
-// - queries IDP for identities of staff and directors group members
+// - queries keycloak for identities of staff and directors group members
 // - maps them to badge numbers via regsys API (TODO expose as admin endpoint)
 // - queries regsys find endpoint for flags, status, nicks of all attendees
 // - sets admin flags for staff / directors if missing

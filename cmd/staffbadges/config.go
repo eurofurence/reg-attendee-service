@@ -10,21 +10,25 @@ import (
 )
 
 type Config struct {
-	Token            string `yaml:"idp_token"`          // can take from AUTH cookie in regsys for a user that is staff + director
-	IDPUrl           string `yaml:"idp_url"`            // base url with no trailing /
-	Jwt              string `yaml:"jwt"`                // can take from admin auth in regsys
-	Auth             string `yaml:"auth"`               // can take from admin auth in regsys
-	RegsysUrl        string `yaml:"regsys_url"`         // base url including context including /attsrv, no trailing /
-	StaffGroupID     string `yaml:"staff_group_id"`     // look up in IDP in url
-	DirectorsGroupID string `yaml:"directors_group_id"` // look up in IDP in url
+	Token          string `yaml:"keycloak_token"`  // bearer token with permission to read groups/members via the keycloak admin api
+	KeycloakUrl    string `yaml:"keycloak_url"`    // keycloak base url with no trailing /
+	KeycloakRealm  string `yaml:"keycloak_realm"`  // keycloak realm name
+	Jwt            string `yaml:"jwt"`             // can take from admin auth in regsys
+	Auth           string `yaml:"auth"`            // can take from admin auth in regsys
+	RegsysUrl      string `yaml:"regsys_url"`      // base url including context including /attsrv, no trailing /
+	StaffGroup     string `yaml:"staff_group"`     // keycloak group name or full path, e.g. /staff
+	DirectorsGroup string `yaml:"directors_group"` // keycloak group name or full path, e.g. /directors
 }
 
 func (c *Config) validate() error {
 	if c.Token == "" {
-		return errors.New("identity provider token empty")
+		return errors.New("keycloak token empty")
 	}
-	if !strings.HasPrefix(c.IDPUrl, "https://") || strings.HasSuffix(c.IDPUrl, "/") {
-		return errors.New("invalid identity provider url")
+	if !strings.HasPrefix(c.KeycloakUrl, "https://") || strings.HasSuffix(c.KeycloakUrl, "/") {
+		return errors.New("invalid keycloak url")
+	}
+	if c.KeycloakRealm == "" {
+		return errors.New("keycloak realm missing")
 	}
 	if jwtParts := strings.Split(c.Jwt, "."); len(jwtParts) != 3 {
 		return errors.New("invalid jwt cookie, must contain full jwt with all 3 parts")
@@ -35,11 +39,11 @@ func (c *Config) validate() error {
 	if !strings.HasPrefix(c.RegsysUrl, "http") || strings.HasSuffix(c.RegsysUrl, "/") {
 		return errors.New("invalid regsys base url")
 	}
-	if c.StaffGroupID == "" {
-		return errors.New("staff group id missing")
+	if c.StaffGroup == "" {
+		return errors.New("staff group missing")
 	}
-	if c.DirectorsGroupID == "" {
-		return errors.New("directors group id missing")
+	if c.DirectorsGroup == "" {
+		return errors.New("directors group missing")
 	}
 	return nil
 }
