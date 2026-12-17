@@ -237,9 +237,13 @@ func statusChangeValidationErrorHandler(ctx context.Context, w http.ResponseWrit
 }
 
 func statusChangeForbiddenErrorHandler(ctx context.Context, w http.ResponseWriter, r *http.Request, err error) {
+	message := "auth.forbidden"
+	if errors.Is(err, attendeesrv.SelfCheckInError) {
+		message = "status.selfcheckin.forbidden"
+	}
 	subject := ctxvalues.Subject(ctx)
 	aulogging.Logger.Ctx(ctx).Warn().WithErr(err).Printf("forbidden status change attempted by %s: %s", subject, err.Error())
-	ctlutil.ErrorHandler(ctx, w, r, "auth.forbidden", http.StatusForbidden, url.Values{"details": []string{err.Error()}})
+	ctlutil.ErrorHandler(ctx, w, r, message, http.StatusForbidden, url.Values{"details": []string{err.Error()}})
 }
 
 func statusChangeUnavailableErrorHandler(ctx context.Context, w http.ResponseWriter, r *http.Request, err error) {

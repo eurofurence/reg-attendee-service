@@ -1344,7 +1344,12 @@ func tstStatusChange_Self_Deny(t *testing.T, testcase string, oldStatus status.S
 	response := tstPerformPost(loc+"/status", tstRenderJson(body), tstValidUserToken(t, att.Id))
 
 	docs.Then("then the request is denied as unauthorized (403) and the appropriate error is returned")
-	tstRequireErrorResponse(t, response, http.StatusForbidden, "auth.forbidden", "you are not allowed to make this status transition - the attempt has been logged")
+
+	if newStatus == status.CheckedIn {
+		tstRequireErrorResponse(t, response, http.StatusForbidden, "status.selfcheckin.forbidden", "you cannot check yourself in")
+	} else {
+		tstRequireErrorResponse(t, response, http.StatusForbidden, "auth.forbidden", "you are not allowed to make this status transition - the attempt has been logged")
+	}
 
 	docs.Then("and the status is unchanged")
 	tstVerifyStatus(t, loc, oldStatus)

@@ -232,6 +232,11 @@ func (s *AttendeeServiceImplData) StatusChangeAllowed(ctx context.Context, atten
 		}
 
 		aulogging.Logger.Ctx(ctx).Warn().Printf("forbidden self status change attempt %s -> %s for attendee %d by %s", oldStatus, newStatus, attendee.ID, subject)
+
+		if newStatus == status.CheckedIn {
+			return SelfCheckInError
+		}
+
 		return errors.New("you are not allowed to make this status transition - the attempt has been logged")
 	}
 
