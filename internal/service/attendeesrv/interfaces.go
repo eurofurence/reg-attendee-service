@@ -163,6 +163,7 @@ type AttendeeService interface {
 
 var (
 	SameStatusError          = errors.New("old and new status are the same")
+	SelfCheckInError         = errors.New("you cannot check yourself in")
 	InsufficientPaymentError = errors.New("payment amount not sufficient")
 	HasPaymentBalanceError   = errors.New("there is a non-zero payment balance, please use partially paid, or refund")
 	CannotDeleteError        = errors.New("cannot delete attendee for legal reasons (there were payments or invoices)")
