@@ -47,6 +47,10 @@ type AttendeeIdList struct {
 	Ids []uint `json:"ids"`
 }
 
+type UserPermissionsList struct {
+	Permissions []string `json:"permissions"`
+}
+
 type DueDate struct {
 	// The due date as an ISO date. Note that this is an accounting date, which does not have a time or a time zone.
 	DueDate string `json:"due_date"`

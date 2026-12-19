@@ -85,6 +85,8 @@ type AttendeeService interface {
 	// using this account.
 	IsOwnedByIdentity(ctx context.Context, identity string) ([]*entity.Attendee, error)
 
+	GetCurrentUserPermissions(ctx context.Context) (map[string]struct{}, error)
+
 	// FindAttendees runs the search by criteria in the database, then filters and converts the result.
 	FindAttendees(ctx context.Context, criteria *attendee.AttendeeSearchCriteria) (*attendee.AttendeeSearchResultList, error)
 

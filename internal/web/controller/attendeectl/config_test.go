@@ -130,6 +130,10 @@ func (s *MockAttendeeService) IsOwnedByIdentity(ctx context.Context, identity st
 	return make([]*entity.Attendee, 0), nil
 }
 
+func (s *MockAttendeeService) GetCurrentUserPermissions(ctx context.Context) (map[string]struct{}, error) {
+	return map[string]struct{}{}, nil
+}
+
 func (s *MockAttendeeService) FindAttendees(ctx context.Context, criteria *attendee.AttendeeSearchCriteria) (*attendee.AttendeeSearchResultList, error) {
 	return &attendee.AttendeeSearchResultList{
 		Attendees: make([]attendee.AttendeeSearchResult, 0),

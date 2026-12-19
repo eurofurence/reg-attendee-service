@@ -2379,6 +2379,109 @@ func TestMyRegistrations_AccessToken_OtherAudience(t *testing.T) {
 	require.Equal(t, reg2response.location, actualLocation, "unexpected id returned")
 }
 
+func TestMyPermissions_Anon(t *testing.T) {
+	tstSetup(false, false, true)
+	defer tstShutdown()
+
+	docs.Given("given an anonymous user")
+
+	docs.When("when they request their permissions")
+	response := tstPerformGet("/api/rest/v1/attendees/permissions", tstNoToken())
+
+	docs.Then("then the request fails (401) and the error is as expected")
+	tstRequireErrorResponse(t, response, http.StatusUnauthorized, "auth.unauthorized", "you must be logged in for this operation")
+}
+
+func TestMyPermissions_User_NoRegistrations(t *testing.T) {
+	tstSetup(true, false, true)
+	defer tstShutdown()
+
+	docs.Given("given a logged-in user with no registrations")
+	token := tstValidUserToken(t, 1)
+
+	docs.When("when they request their permissions")
+	response := tstPerformGet("/api/rest/v1/attendees/permissions", token)
+
+	docs.Then("then the request is successful and returns an empty list of permissions")
+	require.Equal(t, http.StatusOK, response.status, "unexpected http response status")
+	actualResult := attendee.UserPermissionsList{}
+	tstParseJson(response.body, &actualResult)
+	require.Equal(t, []string{}, actualResult.Permissions)
+}
+
+func TestMyPermissions_User_NoPermissions(t *testing.T) {
+	tstSetup(true, false, true)
+	defer tstShutdown()
+
+	docs.Given("given a logged-in user with a registration but no permissions")
+	token := tstValidUserToken(t, 1)
+	tstRegisterAttendeeWithToken(t, "perm1-", token)
+
+	docs.When("when they request their permissions")
+	response := tstPerformGet("/api/rest/v1/attendees/permissions", token)
+
+	docs.Then("then the request is successful and returns an empty list of permissions")
+	require.Equal(t, http.StatusOK, response.status, "unexpected http response status")
+	actualResult := attendee.UserPermissionsList{}
+	tstParseJson(response.body, &actualResult)
+	require.Equal(t, []string{}, actualResult.Permissions)
+}
+
+func TestMyPermissions_User_MultiplePermissions(t *testing.T) {
+	tstSetup(true, false, true)
+	defer tstShutdown()
+
+	docs.Given("given a logged-in user with a registration and multiple permissions")
+	token := tstValidUserToken(t, 1)
+	location, _ := tstRegisterAttendeeWithToken(t, "perm1-", token)
+	body := admin.AdminInfoDto{
+		Permissions: "sponsordesk,regdesk",
+	}
+	adminResponse := tstPerformPut(location+"/admin", tstRenderJson(body), tstValidAdminToken(t))
+	require.Equal(t, http.StatusNoContent, adminResponse.status, "unexpected http response status")
+
+	docs.When("when they request their permissions")
+	response := tstPerformGet("/api/rest/v1/attendees/permissions", token)
+
+	docs.Then("then the request is successful and returns both permissions in alphabetical order")
+	require.Equal(t, http.StatusOK, response.status, "unexpected http response status")
+	actualResult := attendee.UserPermissionsList{}
+	tstParseJson(response.body, &actualResult)
+	require.Equal(t, []string{"regdesk", "sponsordesk"}, actualResult.Permissions)
+}
+
+func TestMyPermissions_User_ExcludesOtherUsersPermissions(t *testing.T) {
+	tstSetup(true, false, true)
+	defer tstShutdown()
+
+	docs.Given("given a logged-in user (1) with a registration and regdesk permission")
+	token1 := tstValidUserToken(t, 1)
+	location1, _ := tstRegisterAttendeeWithToken(t, "perm1-", token1)
+	body := admin.AdminInfoDto{
+		Permissions: "regdesk",
+	}
+	adminResponse1 := tstPerformPut(location1+"/admin", tstRenderJson(body), tstValidAdminToken(t))
+	require.Equal(t, http.StatusNoContent, adminResponse1.status, "unexpected http response status")
+
+	docs.Given("given another logged-in user (101) with a registration and sponsordesk permission")
+	token2 := tstValidUserToken(t, 101)
+	location2, _ := tstRegisterAttendeeWithToken(t, "perm2-", token2)
+	body2 := admin.AdminInfoDto{
+		Permissions: "sponsordesk",
+	}
+	adminResponse2 := tstPerformPut(location2+"/admin", tstRenderJson(body2), tstValidAdminToken(t))
+	require.Equal(t, http.StatusNoContent, adminResponse2.status, "unexpected http response status")
+
+	docs.When("when the first user requests their permissions")
+	response := tstPerformGet("/api/rest/v1/attendees/permissions", token1)
+
+	docs.Then("then the request is successful and returns only the first user's permissions")
+	require.Equal(t, http.StatusOK, response.status, "unexpected http response status")
+	actualResult := attendee.UserPermissionsList{}
+	tstParseJson(response.body, &actualResult)
+	require.Equal(t, []string{"regdesk"}, actualResult.Permissions)
+}
+
 // --- flags, options, packages, admin-only flags ---
 
 func tstGetChoice_Anon(t *testing.T, testcase string, what string, endpoint string) {
