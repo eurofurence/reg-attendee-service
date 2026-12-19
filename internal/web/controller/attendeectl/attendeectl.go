@@ -36,6 +36,7 @@ func Create(server chi.Router, attendeeSrv attendeesrv.AttendeeService) {
 		server.Post("/api/rest/v1/attendees", filter.WithTimeout(3*time.Second, newAttendeeHandler))
 	}
 	server.Get("/api/rest/v1/attendees", filter.LoggedIn(filter.WithTimeout(3*time.Second, myRegsHandler)))
+	server.Get("/api/rest/v1/attendees/permissions", filter.LoggedIn(filter.WithTimeout(3*time.Second, myPermissionsHandler)))
 	server.Get("/api/rest/v1/attendees/max-id", filter.WithTimeout(3*time.Second, getAttendeeMaxIdHandler))
 	server.Get("/api/rest/v1/attendees/{id}", filter.LoggedInOrApiToken(filter.WithTimeout(3*time.Second, getAttendeeHandler)))
 	server.Put("/api/rest/v1/attendees/{id}", filter.LoggedInOrApiToken(filter.WithTimeout(3*time.Second, updateAttendeeHandler)))
@@ -262,6 +263,28 @@ func myRegsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	sort.Slice(dto.Ids, func(i, j int) bool { return dto.Ids[i] < dto.Ids[j] })
 
+	w.Header().Add(headers.ContentType, media.ContentTypeApplicationJson)
+	ctlutil.WriteJson(ctx, w, dto)
+}
+
+func myPermissionsHandler(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	permissionSet, err := attendeeService.GetCurrentUserPermissions(ctx)
+	if err != nil {
+		myPermissionsErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	permissions := make([]string, 0, len(permissionSet))
+	for perm := range permissionSet {
+		permissions = append(permissions, perm)
+	}
+	sort.Strings(permissions)
+
+	dto := attendee.UserPermissionsList{
+		Permissions: permissions,
+	}
 	w.Header().Add(headers.ContentType, media.ContentTypeApplicationJson)
 	ctlutil.WriteJson(ctx, w, dto)
 }
@@ -522,6 +545,11 @@ func myRegsErrorHandler(ctx context.Context, w http.ResponseWriter, r *http.Requ
 func myRegsNotFoundErrorHandler(ctx context.Context, w http.ResponseWriter, r *http.Request) {
 	aulogging.Logger.Ctx(ctx).Debug().Printf("found no registrations owned by logged in subject")
 	ctlutil.ErrorHandler(ctx, w, r, "attendee.owned.notfound", http.StatusNotFound, url.Values{})
+}
+
+func myPermissionsErrorHandler(ctx context.Context, w http.ResponseWriter, r *http.Request, err error) {
+	aulogging.Logger.Ctx(ctx).Warn().WithErr(err).Printf("could not read permissions for logged in subject: %s", err.Error())
+	ctlutil.ErrorHandler(ctx, w, r, "attendee.permissions.error", http.StatusInternalServerError, url.Values{})
 }
 
 func choiceNotFoundErrorHandler(ctx context.Context, w http.ResponseWriter, r *http.Request, paramName string, code string) {

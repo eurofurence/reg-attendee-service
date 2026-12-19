@@ -5,7 +5,13 @@ import (
 	"errors"
 	"github.com/eurofurence/reg-attendee-service/internal/repository/config"
 	"github.com/eurofurence/reg-attendee-service/internal/repository/database"
+	"github.com/eurofurence/reg-attendee-service/internal/web/util/ctxvalues"
 )
+
+func (s *AttendeeServiceImplData) GetCurrentUserPermissions(ctx context.Context) (map[string]struct{}, error) {
+	identity := ctxvalues.Subject(ctx)
+	return s.getSubjectPermissions(ctx, identity)
+}
 
 func (s *AttendeeServiceImplData) subjectHasAreaPermissionEntry(ctx context.Context, subject string, areas ...string) (bool, error) {
 	if subject == "" {
@@ -80,4 +86,32 @@ func (s *AttendeeServiceImplData) subjectHasDirectPermissionEntry(ctx context.Co
 	}
 
 	return false, nil
+}
+
+func (s *AttendeeServiceImplData) getSubjectPermissions(ctx context.Context, subject string) (map[string]struct{}, error) {
+	if subject == "" {
+		return nil, errors.New("not a logged in user subject - this is an implementation error")
+	}
+
+	ownedAttendees, err := database.GetRepository().FindByIdentity(ctx, subject)
+	if err != nil {
+		return nil, err
+	}
+
+	permissions := make(map[string]struct{})
+	for _, oa := range ownedAttendees {
+		adminInfo, err := database.GetRepository().GetAdminInfoByAttendeeId(ctx, oa.ID)
+		if err != nil {
+			return nil, err
+		}
+
+		permissionFlags := commaSeparatedStrToMap(adminInfo.Permissions, config.AllowedPermissions())
+		for permission, allowed := range permissionFlags {
+			if allowed {
+				permissions[permission] = struct{}{}
+			}
+		}
+	}
+
+	return permissions, nil
 }
