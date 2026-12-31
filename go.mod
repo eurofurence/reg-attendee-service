@@ -1,6 +1,6 @@
 module github.com/eurofurence/reg-attendee-service
 
-go 1.25
+go 1.25.0
 
 require (
 	github.com/StephanHCB/go-autumn-logging v0.4.0
@@ -32,6 +32,6 @@ require (
 	github.com/stretchr/objx v0.5.3 // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
 	golang.org/x/sys v0.29.0 // indirect
-	golang.org/x/text v0.20.0 // indirect
+	golang.org/x/text v0.39.0 // indirect
 	gopkg.in/check.v1 v1.0.0-20180628173108-788fd7840127 // indirect
 )
